@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaokê da Família</title>
+<style>
+:root{--bg:#14101f;--card:#221a38;--txt:#fff;--mut:#c9c2e0;--acc:#ffb300;--acc2:#7c4dff;--ok:#2ecc71}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+main{max-width:1200px;margin:0 auto;padding:20px}
+h1{font-size:clamp(28px,5vw,52px);margin:.2em 0}h2{font-size:clamp(20px,3vw,30px)}
+button,input{font-size:18px;border-radius:12px;border:2px solid transparent;padding:14px 18px}
+button{background:var(--acc);color:#1a1200;font-weight:700;cursor:pointer;min-height:54px}
+button.sec{background:var(--card);color:var(--txt);border-color:#4a3d75}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input{background:#0e0a1a;color:var(--txt);border-color:#4a3d75;width:100%}
+.card{background:var(--card);border-radius:16px;padding:20px;margin:14px 0}
+.mut{color:var(--mut)} .big{font-size:clamp(34px,7vw,72px);font-weight:800;letter-spacing:.15em}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:18px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}
+li{font-size:20px;margin:8px 0}.emoji{font-size:34px;background:var(--card);border-color:#4a3d75;padding:10px 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+#rain{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.drop{position:absolute;bottom:-60px;font-size:44px;animation:up 2.6s ease-in forwards}
+@keyframes up{to{transform:translateY(-110vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){.drop{animation:none;display:none}}
+.spin{width:38px;height:38px;border:5px solid #4a3d75;border-top-color:var(--acc);border-radius:50%;animation:g 1s linear infinite;margin:14px auto}
+@keyframes g{to{transform:rotate(360deg)}}
+#qr{background:#fff;padding:12px;border-radius:12px;display:inline-block}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="rain" aria-hidden="true"></div>
+<main>
+<h1>🎤 Karaokê da Família</h1>
+
+<section id="home">
+  <div class="card">
+    <h2>Na TV ou no computador</h2>
+    <p class="mut">Crie a sala, mostre o QR code e a família escolhe a música pelo celular. Ligue o microfone na caixa de som.</p>
+    <button id="btnHost">Criar sala na TV</button>
+  </div>
+  <div class="card">
+    <h2>No celular</h2>
+    <p class="mut">Digite o código da sala que aparece na TV, ou aponte a câmera para o QR code.</p>
+    <div class="row"><input id="inCode" maxlength="4" placeholder="Código, ex.: AB12" autocomplete="off" style="text-transform:uppercase">
+    <button id="btnJoin">Entrar na sala</button></div>
+  </div>
+  <p class="mut">Sem cadastro. As músicas são vídeos de karaokê do YouTube incorporados aqui — nada é baixado. A sala existe só enquanto a TV estiver aberta.</p>
+</section>
+
+<section id="host" hidden>
+  <div class="grid">
+    <div>
+      <div class="card" id="nowCard">
+        <h2 id="nowTitle">Nenhuma música tocando</h2>
+        <p class="mut" id="nowSinger">A fila aparece aqui quando alguém escolher uma música.</p>
+        <div id="player"></div>
+        <div class="row" style="margin-top:12px">
+          <button id="btnNext">▶ Próxima da fila</button>
+          <button id="btnFinish" class="sec">✔ Terminei de cantar</button>
+        </div>
+        <p>Nota desta apresentação: <strong id="nowScore">0</strong> emojis</p>
+      </div>
+      <div class="card">
+        <h2>Adicionar música aqui na TV</h2>
+        <div class="row"><input id="hostName" placeholder="Quem vai cantar?"><input id="hostLink" placeholder="Cole o link do karaokê no YouTube"></div>
+        <div class="row" style="margin-top:10px"><button id="btnHostAdd" class="sec">Colocar na fila</button>
+        <button id="btnSearch" class="sec">🔎 Procurar karaokê no YouTube</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="text-align:center">
+        <p class="mut">Entre pelo celular</p><div id="qr"></div>
+        <div class="big" id="roomCode">----</div>
+        <p class="mut" id="hostStatus">Abrindo sala…</p>
+      </div>
+      <div class="card"><h2>Fila</h2><ol id="queue"></ol><p class="mut" id="queueEmpty">Fila vazia por enquanto.</p></div>
+      <div class="card"><h2>🏆 Ranking da noite</h2><ol id="ranking"></ol></div>
+    </div>
+  </div>
+</section>
+
+<section id="phone" hidden>
+  <div class="card">
+    <h2>Sala <span id="phoneCode"></span></h2>
+    <p class="mut" id="phoneStatus">Conectando…</p>
+    <label>Seu nome<input id="myName" placeholder="Ex.: Jefferson" autocomplete="name"></label>
+  </div>
+  <div class="card">
+    <h2>Escolher música</h2>
+    <p class="mut">Procure o karaokê no YouTube, copie o link do vídeo e cole aqui.</p>
+    <div class="row"><input id="songSearch" placeholder="Nome da música + cantor">
+    <button id="btnYT" class="sec">🔎 Abrir no YouTube</button></div>
+    <input id="songLink" placeholder="Cole o link do vídeo" style="margin-top:10px">
+    <button id="btnSend" style="width:100%;margin-top:10px">🎶 Entrar na fila</button>
+    <p id="sendMsg" role="status"></p>
+  </div>
+  <div class="card">
+    <h2 id="phoneNow">Aguardando a TV…</h2>
+    <p class="mut">Mande emoji para quem está cantando — cada emoji vira ponto na nota.</p>
+    <div class="row" id="emojis"></div>
+  </div>
+  <div class="card"><h2>Fila</h2><ol id="phoneQueue"></ol>
+  <h2>🏆 Ranking</h2><ol id="phoneRanking"></ol></div>
+</section>
+<div id="loading" hidden><div class="spin"></div><p style="text-align:center" role="status">Carregando…</p></div>
+</main>
+<script src="peerjs.min.js"></script>
+<script src="qrcode.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const PREFIX="karaoke-familia-jefferson-";
+let peer=null,conns=[],hostConn=null,isHost=false,code="";
+let state={queue:[],now:null,score:0,ranking:{}};
+const EMOJIS=["👏","❤️","🔥","😂","⭐"];
+function show(id){["home","host","phone"].forEach(s=>$(s).hidden=s!==id)}
+function ytId(u){try{const x=new URL(u.trim());if(x.hostname.includes("youtu.be"))return x.pathname.slice(1,12);
+ if(x.searchParams.get("v"))return x.searchParams.get("v");
+ const m=x.pathname.match(/\/(embed|shorts|live)\/([\w-]{11})/);return m?m[2]:null}catch(e){
+ const m=String(u).match(/[\w-]{11}/);return m?m[0]:null}}
+async function ytTitle(id){try{const r=await fetch("https://noembed.com/embed?url="+encodeURIComponent("https://www.youtube.com/watch?v="+id));
+ const j=await r.json();return j.title||"Música de karaokê"}catch(e){return "Música de karaokê"}}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderList(el,items,fmt){el.innerHTML=items.map(fmt).join("")}
+function rankingArr(){return Object.entries(state.ranking).sort((a,b)=>b[1]-a[1])}
+function render(){
+ const q=state.queue.map(i=>"<li><strong>"+esc(i.name)+"</strong> — "+esc(i.title)+"</li>").join("");
+ const r=rankingArr().map(([n,p])=>"<li><strong>"+esc(n)+"</strong> — "+p+" pontos</li>").join("");
+ if(isHost){$("queue").innerHTML=q;$("queueEmpty").hidden=state.queue.length>0;$("ranking").innerHTML=r||"<li class='mut'>Ninguém pontuou ainda.</li>";
+  $("nowScore").textContent=state.score;
+  if(state.now){$("nowTitle").textContent=state.now.title;$("nowSinger").textContent="Cantando: "+state.now.name}
+  else{$("nowTitle").textContent="Nenhuma música tocando";$("nowSinger").textContent="A fila aparece aqui quando alguém escolher uma música.";$("player").innerHTML=""}}
+ else{$("phoneQueue").innerHTML=q||"<li class='mut'>Fila vazia.</li>";$("phoneRanking").innerHTML=r||"<li class='mut'>Ninguém pontuou ainda.</li>";
+  $("phoneNow").textContent=state.now?("🎤 "+state.now.name+" está cantando: "+state.now.title):"Aguardando a TV…"}
+}
+function broadcast(){conns.forEach(c=>{try{c.send({t:"state",state})}catch(e){}})}
+function rain(e){const d=document.createElement("div");d.className="drop";d.textContent=e;
+ d.style.left=(5+Math.random()*90)+"vw";$("rain").appendChild(d);setTimeout(()=>d.remove(),2700)}
+async function addSong(name,link){
+ const id=ytId(link);if(!id)return "Link não reconhecido. Cole o link do vídeo do YouTube.";
+ const title=await ytTitle(id);
+ state.queue.push({name:name||"Convidado",id,title});render();broadcast();
+ return "Na fila! 🎶 "+title}
+function nextSong(){
+ if(state.now&&state.score>0){state.ranking[state.now.name]=(state.ranking[state.now.name]||0)+state.score}
+ state.now=state.queue.shift()||null;state.score=0;
+ if(state.now){$("player").innerHTML='<iframe title="Vídeo de karaokê" src="https://www.youtube-nocookie.com/embed/'+state.now.id+'?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}
+ render();broadcast()}
+$("btnNext").onclick=nextSong;$("btnFinish").onclick=nextSong;
+$("btnHostAdd").onclick=async()=>{const m=await addSong($("hostName").value.trim(),$("hostLink").value);
+ $("hostStatus").textContent=m;if(m.startsWith("Na fila"))$("hostLink").value=""};
+function openYT(q){window.open("https://www.youtube.com/results?search_query="+encodeURIComponent((q||"")+" karaokê"),"_blank","noopener")}
+$("btnSearch").onclick=()=>openYT(prompt("Qual música?")||"");
+$("btnYT").onclick=()=>openYT($("songSearch").value.trim());
+EMOJIS.forEach(e=>{const b=document.createElement("button");b.className="emoji";b.textContent=e;b.setAttribute("aria-label","Enviar "+e);
+ b.onclick=()=>{rain(e);if(hostConn)hostConn.send({t:"emoji",e})};$("emojis").appendChild(b)});
+function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+$("btnHost").onclick=()=>{
+ isHost=true;code=makeCode();show("host");$("roomCode").textContent=code;
+ const url=location.origin+location.pathname+"?sala="+code;
+ new QRCode($("qr"),{text:url,width:180,height:180});
+ peer=new Peer(PREFIX+code);
+ peer.on("open",()=>$("hostStatus").textContent="Sala aberta! Aponte o celular para o QR ou digite o código.");
+ peer.on("error",e=>$("hostStatus").textContent="Não consegui abrir a sala ("+e.type+"). Confira a internet e recarregue a página. A TV ainda aceita música pelo formulário abaixo.");
+ peer.on("connection",c=>{conns.push(c);c.on("open",()=>c.send({t:"state",state}));
+  c.on("data",async d=>{if(d.t==="song"){const m=await addSong(d.name,d.link);c.send({t:"msg",m})}
+   if(d.t==="emoji"&&state.now){state.score++;rain(d.e);render();broadcast()}});
+  c.on("close",()=>conns=conns.filter(x=>x!==c))});
+ render()};
+function join(c){
+ code=(c||"").trim().toUpperCase();if(code.length!==4){alert("Digite o código de 4 letras/números da TV.");return}
+ isHost=false;show("phone");$("phoneCode").textContent=code;
+ peer=new Peer();
+ peer.on("open",()=>{hostConn=peer.connect(PREFIX+code,{reliable:true});
+  hostConn.on("open",()=>$("phoneStatus").textContent="Conectado à TV ✅");
+  hostConn.on("data",d=>{if(d.t==="state"){state=d.state;render()}
+   if(d.t==="msg")$("sendMsg").textContent=d.m});
+  hostConn.on("close",()=>$("phoneStatus").textContent="A TV fechou a sala. Peça um código novo.")});
+ peer.on("error",e=>$("phoneStatus").textContent="Não conectei ("+e.type+"). Confira o código e se a TV está com a sala aberta.") }
+$("btnJoin").onclick=()=>join($("inCode").value);
+$("btnSend").onclick=()=>{
+ if(!hostConn||!hostConn.open){$("sendMsg").textContent="Ainda conectando… tente de novo em alguns segundos.";return}
+ hostConn.send({t:"song",name:$("myName").value.trim()||"Convidado",link:$("songLink").value});
+ $("sendMsg").textContent="Enviando para a TV…";$("songLink").value=""};
+const sala=new URLSearchParams(location.search).get("sala");
+if(sala){$("inCode").value=sala.toUpperCase();join(sala)}
+</script>
+</body>
+</html>
